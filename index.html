@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日暮与拂晓不可确立之时</title>
+
+<style>
+body{
+    background:black;
+    color:#d0d0d0;
+    font-family: monospace;
+    padding:20px;
+    font-size:18px;
+    line-height:1.8;
+}
+
+img{
+    width:100%;
+    margin:16px 0;
+    border:1px solid #222;
+    transition:0.2s;
+}
+
+#flash{
+    position:fixed;
+    inset:0;
+    background:red;
+    opacity:0;
+    pointer-events:none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="flash"></div>
+<div id="content"></div>
+
+<script>
+
+// =====================
+// 🖼 图片
+// =====================
+const imageURL = "https://i.postimg.cc/ydhMvwLq/1777998327208-1.jpg";
+
+// =====================
+// 🧠 状态
+// =====================
+let level = 0;
+let stability = 1;
+let drift = 0;
+
+// =====================
+// 🧾 词库
+// =====================
+const skyPool = ["红色的", "灰色的", "偏移的", "异常的", "不可解析的"];
+const sunPool = ["地平线上", "错误坐标", "视野边界", "不可观测层", "折叠位置"];
+const actPool = ["观测", "记录", "解析", "同步", "校准失败", "重构中"];
+
+// =====================
+// 🧾 白字
+// =====================
+function pick(pool){
+    return pool[Math.floor(Math.random()*pool.length)];
+}
+
+// =====================
+// 🖼 图片状态
+// =====================
+function imageState(){
+
+    const states = [
+        "none",
+        "brightness(0.8) contrast(1.2)",
+        "brightness(0.6) contrast(1.5) saturate(0.8)",
+        "brightness(0.4) contrast(2) blur(1px)",
+        "brightness(0.2) contrast(2.5) blur(2px)",
+        "invert(1) contrast(3)"
+    ];
+
+    let i = level % states.length;
+
+    if(Math.random() < 0.2) i = 5;
+    if(level % 6 === 0) i = 0;
+
+    return states[i];
+}
+
+// =====================
+// 📡 记录系统（A）
+// =====================
+let memoryLog = [];
+
+function addLog(t){
+    memoryLog.push(t);
+    if(memoryLog.length > 6) memoryLog.shift();
+}
+
+function observerLog(){
+
+    const logs = [
+        "记录：天空维持红色，无异常。",
+        "记录：太阳位置轻微偏移。",
+        "记录：观测一致性下降。",
+        "记录：金色现象无法复现。",
+        "记录：多重观测结果不一致。",
+        "记录：无法确认是否发生变化。"
+    ];
+
+    let entry = logs[Math.floor(Math.random()*logs.length)];
+    addLog(entry);
+    return entry;
+}
+
+// =====================
+// 🧠 矛盾系统（B）
+// =====================
+function contradiction(){
+
+    if(memoryLog.length < 3) return "";
+
+    const a = memoryLog[Math.floor(Math.random()*memoryLog.length)];
+    const b = memoryLog[Math.floor(Math.random()*memoryLog.length)];
+
+    if(a === b) return "";
+
+    return `
+    <div style="color:#666;">
+    ⚠ 记录冲突：<br>
+    - ${a}<br>
+    - ${b}
+    </div><br>
+    `;
+}
+
+// =====================
+// 🔴 红字
+// =====================
+function flash(){
+
+    const pool = [
+        "RUN",
+        "太阳看见你了",
+        "停止观测",
+        "不要确认",
+        "记录失败"
+    ];
+
+    if(Math.random() < 0.18){
+
+        const msg = pool[Math.floor(Math.random()*pool.length)];
+
+        const f = document.getElementById("flash");
+        f.style.opacity = 0.85;
+        setTimeout(()=>f.style.opacity = 0, 70);
+
+        return `<div style="color:red;">${msg}</div>`;
+    }
+
+    return "";
+}
+
+// =====================
+// 🔊 声音（已修复版本）
+// =====================
+let audioCtx = null;
+let soundDrift = 0;
+
+function playSound(){
+
+    if(!audioCtx){
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    soundDrift += (Math.random() - 0.5) * 120;
+
+    let base = 420;
+    let unstable = Math.max(0, 1 - stability);
+
+    let freq = base + soundDrift*0.2 + unstable*300;
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    const types = ["square","sine","triangle"];
+    osc.type = types[Math.floor(Math.random()*types.length)];
+
+    osc.frequency.value = Math.max(60, Math.min(1200, freq));
+    gain.gain.value = 0.04;
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start();
+
+    setTimeout(()=>osc.stop(), 60 + Math.random()*60);
+
+    if(Math.random() < 0.2){
+        addLog("记录：声音与观测不同步");
+    }
+}
+
+// =====================
+// 🧠 渲染
+// =====================
+function render(){
+
+    level++;
+
+    playSound();
+
+    stability -= 0.04;
+    drift += Math.random()*0.25;
+
+    let html = "";
+
+    // 🖼 图像
+    html += `<img src="${imageURL}" style="
+        filter:${imageState()};
+        transform: scale(${1 + drift*0.01}) skew(${drift*0.15}deg);
+    ">`;
+
+    // 🧾 三行固定结构
+    html += `
+    <div>天空是 ${pick(skyPool)}</div>
+    <div>太阳在 ${pick(sunPool)}</div>
+    <div>正在 ${pick(actPool)}</div>
+    <br>
+    `;
+
+    // 📡 日志（A）
+    html += `<div style="color:#aaa;">${observerLog()}</div><br>`;
+
+    // 🧠 矛盾（B）
+    html += contradiction();
+
+    // 🟡 金色瞬态
+    if(Math.random() < 0.07){
+        html += `<div style="color:gold;text-shadow:0 0 8px gold;">
+        （金色状态）
+        </div>`;
+        stability = 1;
+    }
+
+    // 🔴 红字
+    html += flash();
+
+    // 🧠 稳定提示
+    if(stability < 0.6){
+        html += `<div style="color:#555;">观测稳定性下降</div>`;
+    }
+
+    html += `<br><div>点击继续观测</div>`;
+
+    document.getElementById("content").innerHTML = html;
+}
+
+document.body.onclick = render;
+render();
+
+</script>
+
+</body>
+</html>
